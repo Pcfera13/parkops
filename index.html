@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParkOps — Gestão de Escala &amp; Rodízio Operacional</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+    --cyan: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0b1120 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: #fff;
+    box-shadow: 0 4px 12px rgba(59,130,246,0.35);
+  }
+  .brand h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .brand p { font-size: 0.78rem; color: var(--muted); }
+
+  .clock-box {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(15,23,42,0.85);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+  .clock-time { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--cyan); }
+  .clock-date { font-size: 0.78rem; color: var(--muted); text-transform: capitalize; }
+
+  /* Navigation */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+  .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Main Container */
+  main { flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; padding: 20px 16px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+  /* Buttons */
+  .btn {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-success { background: var(--success); border-color: var(--success); color: #052e16; font-weight: 700; }
+  .btn-warning { background: var(--warning); border-color: var(--warning); color: #451a03; font-weight: 700; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-purple { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  /* Badges */
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .badge-ride { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
+  .badge-op { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); }
+  .badge-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .badge-warn { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+  .badge-danger { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+
+  /* Forms */
+  input[type="text"], input[type="time"], select, textarea {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 8px; font-size: 0.88rem; width: 100%;
+  }
+  label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+
+  /* Day Tabs */
+  .day-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .day-pill {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted); font-weight: 700; font-size: 0.85rem;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 82px;
+  }
+  .day-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .day-pill small { font-size: 0.68rem; font-weight: 500; opacity: 0.85; }
+
+  /* Station Toggle Cards */
+  .station-chip {
+    border: 1px solid var(--border); background: var(--bg); border-radius: 10px;
+    padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: 0.15s;
+  }
+  .station-chip.active-station { border-color: var(--success); background: rgba(16,185,129,0.08); }
+  .station-chip.empty-station { border-color: var(--border); opacity: 0.58; }
+
+  /* Operator Selection */
+  .op-select-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .op-select-row.locked { border-color: rgba(239,68,68,0.45); opacity: 0.65; }
+  .op-select-row.selected { border-color: var(--primary); background: rgba(59,130,246,0.1); }
+
+  /* Schedule Matrix Table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; white-space: nowrap; }
+  th { background: #0b1120; color: var(--muted); font-weight: 700; position: sticky; top: 0; }
+  td.op-name-col { text-align: left; font-weight: 700; background: var(--surface); position: sticky; left: 0; z-index: 2; }
+  .cell-slot { cursor: pointer; font-weight: 600; transition: 0.12s; }
+  .cell-slot:hover { filter: brightness(1.2); outline: 2px solid #fff; }
+  .slot-almoco { background: rgba(245,158,11,0.28); color: #fde68a; }
+  .slot-descanso { background: rgba(6,182,212,0.28); color: #a5f3fc; }
+  .slot-op { background: rgba(139,92,246,0.25); color: #ddd6fe; }
+  .slot-ride { background: rgba(16,185,129,0.2); color: #a7f3d0; }
+  .slot-off { background: rgba(15,23,42,0.6); color: var(--muted); }
+
+  /* Live Status Cards */
+  .live-station-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .live-station-card.unmanned { border-style: dashed; opacity: 0.6; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 560px; width: 100%; padding: 20px; max-height: 90vh; overflow-y: auto;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: #0b1120;
+    border: 1px solid var(--primary); color: #fff; padding: 12px 18px;
+    border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 200;
+    display: none;
+  }
+
+  /* Footer */
+  footer {
+    background: #0b1120;
+    border-top: 1px solid var(--border);
+    padding: 14px 20px;
+    text-align: center;
+    margin-top: 24px;
+  }
+  .signature-card {
+    display: inline-block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    border-radius: 10px;
+  }
+  .signature-card strong { color: var(--cyan); font-size: 0.92rem; display: block; }
+  .signature-card span { color: var(--muted); font-size: 0.8rem; }
+
+  /* Firebase: gate de login */
+  .gate { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 300; }
+  .gate.open { display: flex; }
+  .gate-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; max-width: 400px; width: 100%; padding: 22px; }
+  .gate-box input { margin-bottom: 10px; }
+  .gate-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  #authMsg { color: #fca5a5; font-size: 0.82rem; min-height: 18px; margin-bottom: 8px; }
+  #userChip { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">PO</div>
+    <div>
+      <h1>ParkOps — Gestão de Escala &amp; Rodízio</h1>
+      <p>Controle Operacional, Intervalos (1h / 1h30) &amp; Trava Semanal de 2 Dias</p>
+    </div>
+  </div>
+  <div class="clock-box">
+    <div>
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-date" id="liveDate">Carregando data...</div>
+    </div>
+    <button class="btn btn-success btn-sm" data-action="share-day">📲 Compartilhar Dia</button>
+    <button class="btn btn-primary btn-sm" data-action="share-week">📅 Semana Inteira</button>
+  </div>
+<div id="userChip"></div>
+</header>
+
+<nav id="mainNav">
+  <button class="nav-btn active" data-action="nav" data-tab="live">⚡ Ao Vivo</button>
+  <button class="nav-btn" data-action="nav" data-tab="schedule">🗓️ Escala &amp; Rodízios</button>
+  <button class="nav-btn" data-action="nav" data-tab="stations">🎡 Brinquedos &amp; Operacional</button>
+  <button class="nav-btn" data-action="nav" data-tab="staff">👥 Equipe (100)</button>
+  <button class="nav-btn" data-action="nav" data-tab="manual">📘 Manual</button>
+  <button class="nav-btn" id="navAdmin" data-action="nav" data-tab="admin" style="display:none;">🔐 Aprovações</button>
+</nav>
+
+<main>
+  <!-- TAB 1: AO VIVO -->
+  <section id="tab-live" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚡ Monitor Operacional em Tempo Real</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="liveDaySelect" style="width:auto;"></select>
+          <select id="liveSlotSelect" style="width:auto;"></select>
+          <button class="btn btn-danger btn-sm" data-action="open-contingency">🚨 Faltou / Contingência</button>
+          <button class="btn btn-success btn-sm" data-action="share-day">📲 WhatsApp Só Este Dia</button>
+        </div>
+      </div>
+      <div id="liveSummaryBanner" style="margin-bottom:14px;"></div>
+      <h4 style="margin-bottom:8px; color:#93c5fd;">🎡 Brinquedos (9)</h4>
+      <div class="grid-3" id="liveRidesGrid" style="margin-bottom:16px;"></div>
+      <h4 style="margin-bottom:8px; color:#c4b5fd;">🎯 Operacional (3)</h4>
+      <div class="grid-3" id="liveOpsGrid" style="margin-bottom:16px;"></div>
+      <h4 style="margin-bottom:8px; color:#fcd34d;">🍽️ Em Almoço (1h) / Descanso (30m) Agora</h4>
+      <div class="grid-4" id="liveBreakGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ESCALA & RODÍZIOS -->
+  <section id="tab-schedule" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗓️ Montagem da Escala Semanal &amp; Rodízios</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="weekModeSelect" style="width:auto;">
+            <option value="seg-dom">Semana Completa (Seg a Dom)</option>
+            <option value="seg-sex">Dias Úteis (Seg a Sex)</option>
+          </select>
+          <button class="btn btn-purple" data-action="auto-generate-week">🧠 Gerar Semana Automática</button>
+          <button class="btn btn-primary" data-action="auto-generate-day">⚡ Gerar Só Este Dia</button>
+          <button class="btn btn-success" data-action="share-day">📲 Compartilhar Só Este Dia</button>
+          <button class="btn btn-warning" data-action="share-week">📅 Compartilhar Semana Inteira</button>
+        </div>
+      </div>
+
+      <div class="day-selector" id="scheduleDayPills"></div>
+
+      <div id="dayConfigHeader" class="card" style="background:var(--bg); margin-bottom:14px;"></div>
+
+      <!-- Passo 1: Postos Ativos ou Vazios -->
+      <div class="card" style="background:var(--bg);">
+        <div class="card-header">
+          <div class="card-title">1️⃣ Postos do Park Neste Dia (Desmarque para deixar Vazio / Sem Ninguém)</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" data-action="enable-all-stations">Ativar Todos (12)</button>
+          </div>
+        </div>
+        <div style="margin-bottom:10px; font-size:0.82rem; color:#93c5fd; font-weight:700;">🎡 Brinquedos (9 Fixos na Raiz)</div>
+        <div class="grid-3" id="dayRidesToggleGrid" style="margin-bottom:14px;"></div>
+        <div style="margin-bottom:10px; font-size:0.82rem; color:#c4b5fd; font-weight:700;">🎯 Operacional (3 Fixos na Raiz)</div>
+        <div class="grid-3" id="dayOpsToggleGrid"></div>
+      </div>
+
+      <!-- Passo 2: Escalar Colaboradores + Horário de Almoço -->
+      <div class="card" style="background:var(--bg);">
+        <div class="card-header">
+          <div class="card-title">2️⃣ Equipe Escalada no Dia &amp; Regra de Almoço / Descanso</div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label style="margin:0;">1ª Hora Manual do Almoço:</label>
+            <input type="time" id="firstLunchInput" style="width:125px;">
+            <button class="btn btn-primary btn-sm" data-action="recalc-rotations">🔄 Recalcular Almoço &amp; Rodízios</button>
+          </div>
+        </div>
+        <div id="breakRuleNotice" style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;"></div>
+        <div class="grid-2">
+          <div>
+            <h4 style="margin-bottom:8px; color:var(--cyan);">✅ Escalados Hoje (Ordem de Saída para Intervalo)</h4>
+            <div id="assignedOperatorsList"></div>
+          </div>
+          <div>
+            <h4 style="margin-bottom:8px; color:var(--muted);">📋 Disponíveis para Escalar (Trava Máx. 2 Dias/Semana)</h4>
+            <input type="text" id="filterAvailableInput" placeholder="Buscar colaborador..." style="margin-bottom:8px;">
+            <div id="availableOperatorsList" style="max-height:360px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passo 3: Grade Horária Editável -->
+      <div class="card" style="background:var(--bg);">
+        <div class="card-header">
+          <div class="card-title">3️⃣ Grade de Rodízio (Clique em qualquer célula para alterar manualmente)</div>
+          <span style="font-size:0.78rem; color:var(--muted);">Blocos de 30 min • Almoço 1h + Descanso 30m (Sáb/Dom/Fer)</span>
+        </div>
+        <div class="table-wrap" id="rotationMatrixWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BRINQUEDOS & OPERACIONAL -->
+  <section id="tab-stations" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🎡 Brinquedos &amp; 🎯 Operacional (Fixos na Raiz do Park)</div>
+        <span class="badge badge-ok">12 Postos Oficiais Protegidos</span>
+      </div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:14px;">
+        Os <strong>9 Brinquedos</strong> e os <strong>3 postos Operacionais</strong> abaixo ficam fixados permanentemente na raiz do sistema. Para deixar algum posto sem operador em um dia específico, basta desmarcá-lo na aba <strong>Escala &amp; Rodízios</strong>.
+      </p>
+      <div class="grid-2">
+        <div class="card" style="background:var(--bg);">
+          <h3 style="color:#93c5fd; margin-bottom:10px;">🎡 Brinquedos (9)</h3>
+          <div id="rootRidesList"></div>
+        </div>
+        <div class="card" style="background:var(--bg);">
+          <h3 style="color:#c4b5fd; margin-bottom:10px;">🎯 Operacional (3)</h3>
+          <div id="rootOpsList"></div>
+        </div>
+      </div>
+      <div class="card" style="background:var(--bg); margin-top:10px;">
+        <h3 style="color:var(--cyan); margin-bottom:8px;">⏰ Horários Oficiais Fixados</h3>
+        <ul style="padding-left:18px; color:var(--text); font-size:0.88rem; line-height:1.7;">
+          <li><strong>Segunda a Sexta:</strong> 14:00 às 22:00 (1h00 de almoço escalonado)</li>
+          <li><strong>Sábado:</strong> 10:00 às 22:00 (1h30 total: 1ª rodada 1h00 almoço + 2ª rodada 30m descanso)</li>
+          <li><strong>Domingo e Feriados:</strong> 11:00 às 22:00 (1h30 total: 1ª rodada 1h00 almoço + 2ª rodada 30m descanso)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EQUIPE (100) -->
+  <section id="tab-staff" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👥 Cadastro de Colaboradores (Capacidade: até 100)</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" data-action="open-op-modal">+ Novo Colaborador</button>
+          <button class="btn btn-danger btn-sm" data-action="clear-staff">🗑️ Limpar Equipe (Manter 12 Postos)</button>
+          <button class="btn btn-sm" data-action="reset-demo-staff">🔄 Restaurar Equipe Exemplo</button>
+        </div>
+      </div>
+      <input type="text" id="staffSearchInput" placeholder="Filtrar colaborador por nome, turno ou brinquedo..." style="margin-bottom:12px;">
+      <div class="grid-3" id="staffCardsGrid"></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="tab-panel"><div class="card"><div class="card-header"><div class="card-title">🔐 Aprovação de Acessos</div></div><div id="adminUsersBox"></div></div></section>
+  <!-- TAB 5: MANUAL -->
+  <section id="tab-manual" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📘 Manual Operacional — ParkOps</div>
+      </div>
+      <div style="line-height:1.7; font-size:0.9rem; color:var(--text);">
+        <p style="margin-bottom:10px;"><strong>Criado por Paulo César Santiago Figueiredo — Supervisor técnico eletrônico sênior</strong></p>
+        <p style="margin-bottom:10px;"><strong>1. Postos Fixos na Raiz:</strong> Os 9 brinquedos (<em>Torre, Carrossel, Labamba, Montanha, Xtreme, Bate bate, Crazy, Dino tour, Piscina de bola</em>) e os 3 postos operacionais (<em>Crédito, Caixa, Apoio festa</em>) são fixos. Em cada dia você pode deixar qualquer posto marcado como <em>Vazio (Sem ninguém)</em>.</p>
+        <p style="margin-bottom:10px;"><strong>2. Horários &amp; Intervalos (1h / 1h30):</strong> De Segunda a Sexta (14h–22h) o intervalo é de 1h00. Aos Sábados (10h–22h), Domingos (11h–22h) e Feriados (11h–22h), o sistema aplica <strong>1h30</strong> dividido em 2 rodadas: primeiro roda 1h00 de almoço para todos a partir da sua 1ª hora manual; depois que todos almoçarem, roda 30 minutos de descanso para cada um.</p>
+        <p style="margin-bottom:10px;"><strong>3. Trava Semanal de 2 Dias:</strong> Nenhum colaborador pode ser escalado mais de 2 dias na mesma semana. O sistema bloqueia automaticamente ao atingir 2/2 dias.</p>
+        <p><strong>4. Compartilhamento WhatsApp:</strong> Use <em>Compartilhar Só Este Dia</em> para enviar a programação diária ou <em>Semana Inteira</em> para enviar de Segunda a Sexta ou Segunda a Domingo.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="signature-card">
+    <strong>Criado por Paulo César Santiago Figueiredo</strong>
+    <span>Supervisor técnico eletrônico sênior</span>
+  </div>
+</footer>
+
+<!-- MODAL: COLABORADOR -->
+<div class="modal-backdrop" id="opModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title" id="opModalTitle">Cadastrar Colaborador</div>
+      <button class="btn btn-sm" data-action="close-modal" data-modal="opModal">✕</button>
+    </div>
+    <input type="hidden" id="opEditId">
+    <div style="margin-bottom:10px;">
+      <label>Nome do Colaborador</label>
+      <input type="text" id="opNameInput" placeholder="Ex.: Ana Clara">
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div>
+        <label>Nível / Experiência</label>
+        <select id="opLevelInput">
+          <option value="veterano">Veterano (Apto completo)</option>
+          <option value="intermediario">Intermediário</option>
+          <option value="treinamento">Em Treinamento (Parear)</option>
+        </select>
+      </div>
+      <div>
+        <label>Turno Disponível</label>
+        <select id="opShiftInput">
+          <option value="integral">Integral (Manhã e Tarde)</option>
+          <option value="manha">Somente Manhã / Abertura</option>
+          <option value="tarde">Somente Tarde / Fechamento</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Dias da Semana Disponíveis</label>
+      <div id="opDaysCheckboxes" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label>Brinquedos &amp; Postos Operacionais Aptos</label>
+      <div id="opSkillsCheckboxes" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn" data-action="close-modal" data-modal="opModal">Cancelar</button>
+      <button class="btn btn-primary" data-action="save-op">💾 Salvar Colaborador</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR CÉLULA MANUAL -->
+<div class="modal-backdrop" id="cellModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title" id="cellModalTitle">Alterar Posto Manualmente</div>
+      <button class="btn btn-sm" data-action="close-modal" data-modal="cellModal">✕</button>
+    </div>
+    <p id="cellModalSub" style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;"></p>
+    <div id="cellOptionsList" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+  </div>
+</div>
+
+<!-- MODAL: CONTINGÊNCIA / FALTA -->
+<div class="modal-backdrop" id="contingencyModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title">🚨 Modo Contingência (Faltou em Cima da Hora)</div>
+      <button class="btn btn-sm" data-action="close-modal" data-modal="contingencyModal">✕</button>
+    </div>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+      Selecione quem faltou hoje. O sistema remove o colaborador deste dia e redistribui imediatamente os postos ativos com a equipe presente.
+    </p>
+    <div id="contingencyList"></div>
+  </div>
+</div>
+
+<!-- MODAL: EXPORTAÇÃO WHATSAPP -->
+<div class="modal-backdrop" id="shareModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title" id="shareModalTitle">📲 Texto Pronto para WhatsApp</div>
+      <button class="btn btn-sm" data-action="close-modal" data-modal="shareModal">✕</button>
+    </div>
+    <textarea id="shareTextarea" rows="14" style="font-family:monospace; font-size:0.8rem; margin-bottom:12px;"></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn" data-action="close-modal" data-modal="shareModal">Fechar</button>
+      <button class="btn btn-success" data-action="copy-share-text">📋 Copiar Texto</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="gate open" id="authGate"><div class="gate-box">Carregando…</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-firestore-compat.min.js"></script>
+
+<script>
+(function() {
+  'use strict';
+
+  /* 1. RELÓGIO SÍNCRONO IMEDIATO */
+  const DAYS_PT = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const clockEl = document.getElementById('liveClock');
+    const dateEl = document.getElementById('liveDate');
+    if (clockEl) clockEl.textContent = hh + ':' + mm + ':' + ss;
+    if (dateEl) {
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mo = String(now.getMonth() + 1).padStart(2, '0');
+      dateEl.textContent = DAYS_PT[now.getDay()] + ' • ' + dd + '/' + mo + '/' + now.getFullYear();
+    }
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* 2. ARMAZENAMENTO SEGURO (BLINDADO CONTRA SANDBOX) */
+  const MemoryStore = {};
+  const SafeStorage = {
+    get(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return MemoryStore[key] || null; }
+    },
+    set(key, val) {
+      MemoryStore[key] = val;
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+  };
+
+  /* 3. RAIZ FIXA DO PARK (9 BRINQUEDOS + 3 OPERACIONAIS) */
+  const ROOT_STATIONS = [
+    { id: 'torre', name: 'Torre', category: 'brinquedo', minSkill: true },
+    { id: 'carrossel', name: 'Carrossel', category: 'brinquedo', minSkill: true },
+    { id: 'labamba', name: 'Labamba', category: 'brinquedo', minSkill: true },
+    { id: 'montanha', name: 'Montanha', category: 'brinquedo', minSkill: true },
+    { id: 'xtreme', name: 'Xtreme', category: 'brinquedo', minSkill: true },
+    { id: 'bate_bate', name: 'Bate bate', category: 'brinquedo', minSkill: false },
+    { id: 'crazy', name: 'Crazy', category: 'brinquedo', minSkill: true },
+    { id: 'dino_tour', name: 'Dino tour', category: 'brinquedo', minSkill: true },
+    { id: 'piscina_bola', name: 'Piscina de bola', category: 'brinquedo', minSkill: false },
+    { id: 'credito', name: 'Crédito', category: 'operacional', minSkill: false },
+    { id: 'caixa', name: 'Caixa', category: 'operacional', minSkill: true },
+    { id: 'apoio_festa', name: 'Apoio festa', category: 'operacional', minSkill: false }
+  ];
+
+  const WEEK_DAYS = [
+    { key: 'seg', label: 'Segunda', short: 'Seg', defaultOpen: 14, defaultClose: 22, isWeekend: false },
+    { key: 'ter', label: 'Terça', short: 'Ter', defaultOpen: 14, defaultClose: 22, isWeekend: false },
+    { key: 'qua', label: 'Quarta', short: 'Qua', defaultOpen: 14, defaultClose: 22, isWeekend: false },
+    { key: 'qui', label: 'Quinta', short: 'Qui', defaultOpen: 14, defaultClose: 22, isWeekend: false },
+    { key: 'sex', label: 'Sexta', short: 'Sex', defaultOpen: 14, defaultClose: 22, isWeekend: false },
+    { key: 'sab', label: 'Sábado', short: 'Sáb', defaultOpen: 10, defaultClose: 22, isWeekend: true },
+    { key: 'dom', label: 'Domingo', short: 'Dom', defaultOpen: 11, defaultClose: 22, isWeekend: true }
+  ];
+
+  function createDemoStaff() {
+    const allIds = ROOT_STATIONS.map(s => s.id);
+    const basicIds = ['credito', 'apoio_festa', 'bate_bate', 'piscina_bola', 'carrossel', 'dino_tour'];
+    const names = [
+      { name: 'Lucas Silva', level: 'veterano', shift: 'integral', days: ['seg','qua','sab','dom'], skills: allIds },
+      { name: 'Mariana Costa', level: 'veterano', shift: 'integral', days: ['ter','qui','sab','dom'], skills: allIds },
+      { name: 'Rafael Santos', level: 'veterano', shift: 'manha', days: ['seg','sex','sab','dom'], skills: allIds },
+      { name: 'Camila Oliveira', level: 'veterano', shift: 'tarde', days: ['ter','sex','sab','dom'], skills: allIds },
+      { name: 'Bruno Almeida', level: 'intermediario', shift: 'integral', days: ['qua','qui','sab','dom'], skills: basicIds },
+      { name: 'Juliana Pereira', level: 'veterano', shift: 'integral', days: ['seg','ter','sab','dom'], skills: allIds },
+      { name: 'Pedro Henrique', level: 'intermediario', shift: 'manha', days: ['qui','sex','sab','dom'], skills: basicIds },
+      { name: 'Larissa Souza', level: 'treinamento', shift: 'tarde', days: ['sex','sab','dom'], skills: ['credito', 'apoio_festa', 'piscina_bola'] },
+      { name: 'Thiago Martins', level: 'veterano', shift: 'integral', days: ['seg','qua','sab','dom'], skills: allIds },
+      { name: 'Beatriz Lima', level: 'intermediario', shift: 'integral', days: ['ter','qui','sab','dom'], skills: basicIds },
+      { name: 'Gabriel Rocha', level: 'veterano', shift: 'manha', days: ['qua','sex','sab','dom'], skills: allIds },
+      { name: 'Amanda Ferreira', level: 'veterano', shift: 'tarde', days: ['seg','qui','sab','dom'], skills: allIds }
+    ];
+    return names.map((n, idx) => ({ id: 'op_' + (idx + 1), ...n }));
+  }
+
+  function createDefaultDaySchedule(dayObj) {
+    const activeStations = {};
+    ROOT_STATIONS.forEach(s => { activeStations[s.id] = true; });
+    return {
+      isHoliday: false,
+      firstLunch: dayObj.isWeekend ? '12:00' : '16:00',
+      activeStations,
+      assigned: [], // { opId, lunchLast: false, manualLunch: '' }
+      matrix: {}    // { opId: { '14:00': 'Torre', ... } }
+    };
+  }
+
+  /* 4. ESTADO GLOBAL */
+  let state = {
+    activeTab: 'live',
+    selectedDay: 'sab',
+    weekMode: 'seg-dom',
+    operators: [],
+    schedules: {}
+  };
+
+  function loadState() {
+    const raw = SafeStorage.get('parkops_v4_state');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state.operators = Array.isArray(parsed.operators) ? parsed.operators : createDemoStaff();
+        state.schedules = parsed.schedules || {};
+        state.weekMode = parsed.weekMode || 'seg-dom';
+      } catch (e) {
+        state.operators = createDemoStaff();
+      }
+    } else {
+      state.operators = createDemoStaff();
+    }
+    WEEK_DAYS.forEach(d => {
+      if (!state.schedules[d.key]) state.schedules[d.key] = createDefaultDaySchedule(d);
+    });
+    const todayIdx = new Date().getDay(); // 0=Dom .. 6=Sab
+    const mapIdx = ['dom','seg','ter','qua','qui','sex','sab'];
+    state.selectedDay = mapIdx[todayIdx] || 'sab';
+  }
+
+  function saveState() {
+    if (window.__cloudSave) window.__cloudSave();
+    SafeStorage.set('parkops_v4_state', JSON.stringify({
+      operators: state.operators,
+      schedules: state.schedules,
+      weekMode: state.weekMode
+    }));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+  }
+
+  /* 5. CÁLCULO DE HORÁRIOS E SLOTS DE 30 MIN */
+  function getDayHours(dayKey) {
+    const d = WEEK_DAYS.find(x => x.key === dayKey);
+    const sched = state.schedules[dayKey];
+    if (sched && sched.isHoliday) {
+      return { open: 11, close: 22, isExtendedBreak: true, label: '11:00 às 22:00 (Feriado • 1h30 intervalo)' };
+    }
+    if (d.key === 'sab') {
+      return { open: 10, close: 22, isExtendedBreak: true, label: '10:00 às 22:00 (Sábado • 1h30 intervalo)' };
+    }
+    if (d.key === 'dom') {
+      return { open: 11, close: 22, isExtendedBreak: true, label: '11:00 às 22:00 (Domingo • 1h30 intervalo)' };
+    }
+    return { open: 14, close: 22, isExtendedBreak: false, label: '14:00 às 22:00 (Dia Útil • 1h00 almoço)' };
+  }
+
+  function buildTimeSlots(openHour, closeHour) {
+    const slots = [];
+    for (let h = openHour; h < closeHour; h++) {
+      slots.push(String(h).padStart(2, '0') + ':00');
+      slots.push(String(h).padStart(2, '0') + ':30');
+    }
+    return slots;
+  }
+
+  function timeToSlotIndex(timeStr, slots) {
+    if (!timeStr) return -1;
+    const [hh, mm] = timeStr.split(':').map(Number);
+    const snapped = String(hh).padStart(2, '0') + ':' + (mm >= 30 ? '30' : '00');
+    return slots.indexOf(snapped);
+  }
+
+  /* 6. CONTAGEM SEMANAL (TRAVA MÁX. 2 DIAS) */
+  function getOperatorWeeklyDays(opId) {
+    const days = [];
+    WEEK_DAYS.forEach(d => {
+      const sched = state.schedules[d.key];
+      if (sched && sched.assigned.some(a => a.opId === opId)) {
+        days.push(d.short);
+      }
+    });
+    return days;
+  }
+
+  /* 7. MOTOR DE ALMOÇO (1ª HORA MANUAL + RODÍZIO + 30M PÓS-ALMOÇO) & RODÍZIO DE POSTOS */
+  function recalculateDayRotations(dayKey) {
+    const sched = state.schedules[dayKey];
+    const hours = getDayHours(dayKey);
+    const slots = buildTimeSlots(hours.open, hours.close);
+    const assigned = sched.assigned;
+
+    if (!assigned.length) {
+      sched.matrix = {};
+      saveState();
+      return;
+    }
+
+    // Ordenar: quem NÃO é lunchLast primeiro, quem é lunchLast por último
+    const normalList = assigned.filter(a => !a.lunchLast);
+    const lastList = assigned.filter(a => a.lunchLast);
+    const ordered = [...normalList, ...lastList];
+
+    let startIdx = timeToSlotIndex(sched.firstLunch, slots);
+    if (startIdx < 0) startIdx = Math.min(4, Math.max(0, slots.length - 4));
+
+    const lunchMap = {}; // opId -> [slotIdx1, slotIdx2]
+    let cursor = startIdx;
+    ordered.forEach(item => {
+      let sIdx = cursor;
+      if (item.manualLunch) {
+        const mIdx = timeToSlotIndex(item.manualLunch, slots);
+        if (mIdx >= 0) sIdx = mIdx;
+      }
+      if (sIdx + 1 >= slots.length) sIdx = Math.max(0, slots.length - 2);
+      lunchMap[item.opId] = [sIdx, sIdx + 1];
+      if (!item.manualLunch) cursor = sIdx + 2; // próximo sai 1h depois
+    });
+
+    // Se Sáb/Dom/Feriado: 2ª rodada de 30 min de descanso APÓS todos almoçarem
+    const restMap = {}; // opId -> slotIdx
+    if (hours.isExtendedBreak) {
+      let maxLunchEnd = 0;
+      Object.values(lunchMap).forEach(pair => {
+        if (pair[1] + 1 > maxLunchEnd) maxLunchEnd = pair[1] + 1;
+      });
+      let restCursor = maxLunchEnd;
+      ordered.forEach(item => {
+        let rIdx = restCursor;
+        if (rIdx >= slots.length) rIdx = slots.length - 1;
+        restMap[item.opId] = rIdx;
+        restCursor = rIdx + 1;
+      });
+    }
+
+    // Postos ativos no dia
+    const activeStations = ROOT_STATIONS.filter(st => sched.activeStations[st.id]);
+    const newMatrix = {};
+    assigned.forEach(a => { newMatrix[a.opId] = {}; });
+
+    slots.forEach((slotLabel, sIdx) => {
+      // Marcar almoços e descansos neste slot
+      const workingOps = [];
+      assigned.forEach(a => {
+        const lPair = lunchMap[a.opId] || [];
+        if (lPair.includes(sIdx)) {
+          newMatrix[a.opId][slotLabel] = 'ALMOÇO (1h)';
+        } else if (hours.isExtendedBreak && restMap[a.opId] === sIdx) {
+          newMatrix[a.opId][slotLabel] = 'DESCANSO (30m)';
+        } else {
+          workingOps.push(state.operators.find(o => o.id === a.opId));
+        }
+      });
+
+      // Distribuir postos ativos entre quem está trabalhando neste bloco
+      const validWorkers = workingOps.filter(Boolean);
+      const usedWorkers = new Set();
+
+      // Priorizar postos que exigem aptidão primeiro
+      const sortedStations = [...activeStations].sort((a, b) => (b.minSkill ? 1 : 0) - (a.minSkill ? 1 : 0));
+
+      sortedStations.forEach((st, stIdx) => {
+        // Rodízio a cada 2 slots (1h) deslocando o índice
+        const rotationOffset = Math.floor(sIdx / 2) + stIdx;
+        const candidates = validWorkers.filter(w => !usedWorkers.has(w.id) && w.skills.includes(st.id));
+        const fallback = validWorkers.filter(w => !usedWorkers.has(w.id));
+        const pool = candidates.length ? candidates : fallback;
+        if (pool.length) {
+          const chosen = pool[rotationOffset % pool.length];
+          newMatrix[chosen.id][slotLabel] = st.name;
+          usedWorkers.add(chosen.id);
+        }
+      });
+
+      // Quem sobrar fica em Apoio Geral / Revezamento
+      validWorkers.forEach(w => {
+        if (!usedWorkers.has(w.id)) {
+          newMatrix[w.id][slotLabel] = 'Apoio / Revezamento';
+        }
+      });
+    });
+
+    sched.matrix = newMatrix;
+    saveState();
+  }
+
+  /* 8. GERADOR AUTÔNOMO PENSANDO COMO SUPERVISOR */
+  function autoGenerateDay(dayKey, silent) {
+    const sched = state.schedules[dayKey];
+    const activeCount = ROOT_STATIONS.filter(s => sched.activeStations[s.id]).length;
+    const targetStaff = Math.max(4, Math.min(activeCount, 10));
+
+    sched.assigned = [];
+    saveState();
+
+    // Filtrar quem tem disponibilidade no dia e < 2 dias na semana
+    const candidates = state.operators.filter(op => {
+      if (!op.days.includes(dayKey)) return false;
+      const usedDays = getOperatorWeeklyDays(op.id);
+      return usedDays.length < 2;
+    });
+
+    // Ordenar dando prioridade a quem tem menos dias escalados na semana e veteranos
+    candidates.sort((a, b) => {
+      const da = getOperatorWeeklyDays(a.id).length;
+      const db = getOperatorWeeklyDays(b.id).length;
+      if (da !== db) return da - db;
+      if (a.level === 'veterano' && b.level !== 'veterano') return -1;
+      if (b.level === 'veterano' && a.level !== 'veterano') return 1;
+      return 0;
+    });
+
+    const chosen = candidates.slice(0, targetStaff);
+    // Ordenar turno manhã primeiro para pegar os primeiros horários de almoço
+    chosen.sort((a, b) => {
+      const order = { manha: 0, integral: 1, tarde: 2 };
+      return (order[a.shift] ?? 1) - (order[b.shift] ?? 1);
+    });
+
+    sched.assigned = chosen.map(op => ({
+      opId: op.id,
+      lunchLast: op.shift === 'tarde',
+      manualLunch: ''
+    }));
+
+    recalculateDayRotations(dayKey);
+    if (!silent) showToast('Escala automática gerada para ' + WEEK_DAYS.find(d => d.key === dayKey).label + '!');
+  }
+
+  function autoGenerateWeek() {
+    const daysToRun = state.weekMode === 'seg-sex'
+      ? WEEK_DAYS.filter(d => !d.isWeekend)
+      : WEEK_DAYS;
+
+    // Limpar apenas os dias do escopo selecionado antes de distribuir respeitando 2 dias/semana
+    daysToRun.forEach(d => { state.schedules[d.key].assigned = []; });
+    saveState();
+
+    // Gerar fins de semana primeiro (maior movimento) e depois dias úteis
+    const orderedDays = [...daysToRun].sort((a, b) => (b.isWeekend ? 1 : 0) - (a.isWeekend ? 1 : 0));
+    orderedDays.forEach(d => autoGenerateDay(d.key, true));
+
+    renderAll();
+    showToast('Semana gerada respeitando disponibilidade, turnos e trava de 2 dias!');
+  }
+
+  /* 9. COMPARTILHAMENTO WHATSAPP (SÓ O DIA OU SEMANA INTEIRA) */
+  function formatDayWhatsApp(dayKey) {
+    const d = WEEK_DAYS.find(x => x.key === dayKey);
+    const sched = state.schedules[dayKey];
+    const hours = getDayHours(dayKey);
+    const slots = buildTimeSlots(hours.open, hours.close);
+
+    let out = `*PARKOPS — ESCALA ${d.label.toUpperCase()}*\n`;
+    out += `⏰ Horário: ${hours.label}\n`;
+
+    const emptySt = ROOT_STATIONS.filter(s => !sched.activeStations[s.id]).map(s => s.name);
+    if (emptySt.length) out += `⚪ Postos Vazios Hoje: ${emptySt.join(', ')}\n`;
+    out += `\n`;
+
+    if (!sched.assigned.length) {
+      out += `_Nenhum colaborador escalado neste dia._\n`;
+      return out;
+    }
+
+    out += `*👥 EQUIPE & INTERVALOS:*\n`;
+    sched.assigned.forEach(a => {
+      const op = state.operators.find(o => o.id === a.opId);
+      if (!op) return;
+      const row = sched.matrix[op.id] || {};
+      const lunchSlots = slots.filter(sl => row[sl] === 'ALMOÇO (1h)');
+      const restSlots = slots.filter(sl => row[sl] === 'DESCANSO (30m)');
+      const lunchStr = lunchSlots.length ? lunchSlots[0] + ' (1h)' : 'A definir';
+      const restStr = restSlots.length ? ` | Descanso: ${restSlots[0]} (30m)` : '';
+      out += `• *${op.name}*: Almoço ${lunchStr}${restStr}\n`;
+    });
+
+    out += `\n*🔄 RODÍZIO POR HORÁRIO:*\n`;
+    slots.forEach(sl => {
+      const entries = [];
+      sched.assigned.forEach(a => {
+        const op = state.operators.find(o => o.id === a.opId);
+        if (!op) return;
+        const val = (sched.matrix[op.id] && sched.matrix[op.id][sl]) || '-';
+        entries.push(`${op.name.split(' ')[0]}: ${val}`);
+      });
+      out += `*${sl}* → ${entries.join(' | ')}\n`;
+    });
+
+    return out;
+  }
+
+  function openShareModal(mode) {
+    const titleEl = document.getElementById('shareModalTitle');
+    const textEl = document.getElementById('shareTextarea');
+    if (mode === 'day') {
+      const d = WEEK_DAYS.find(x => x.key === state.selectedDay);
+      titleEl.textContent = '📲 Compartilhar Só Este Dia (' + d.label + ')';
+      textEl.value = formatDayWhatsApp(state.selectedDay) + '\n—\nCriado por Paulo César Santiago Figueiredo\nSupervisor técnico eletrônico sênior';
+    } else {
+      const daysList = state.weekMode === 'seg-sex'
+        ? WEEK_DAYS.filter(d => !d.isWeekend)
+        : WEEK_DAYS;
+      titleEl.textContent = '📅 Compartilhar Semana Inteira (' + (state.weekMode === 'seg-sex' ? 'Seg a Sex' : 'Seg a Dom') + ')';
+      let full = `*PARKOPS — ESCALA SEMANAL (${state.weekMode === 'seg-sex' ? 'SEG A SEX' : 'SEG A DOM'})*\n==============================\n\n`;
+      daysList.forEach(d => {
+        full += formatDayWhatsApp(d.key) + '\n------------------------------\n\n';
+      });
+      full += 'Criado por Paulo César Santiago Figueiredo\nSupervisor técnico eletrônico sênior';
+      textEl.value = full;
+    }
+    document.getElementById('shareModal').classList.add('open');
+  }
+
+  /* 10. RENDERIZAÇÃO DAS TELAS */
+  function renderLiveTab() {
+    const daySel = document.getElementById('liveDaySelect');
+    const slotSel = document.getElementById('liveSlotSelect');
+    if (!daySel || !slotSel) return;
+
+    daySel.innerHTML = WEEK_DAYS.map(d =>
+      `<option value="${d.key}" ${d.key === state.selectedDay ? 'selected' : ''}>${d.label}</option>`
+    ).join('');
+
+    const hours = getDayHours(state.selectedDay);
+    const slots = buildTimeSlots(hours.open, hours.close);
+    const prevSlot = slotSel.value;
+    slotSel.innerHTML = slots.map(s => `<option value="${s}">${s}</option>`).join('');
+    if (slots.includes(prevSlot)) {
+      slotSel.value = prevSlot;
+    } else {
+      const now = new Date();
+      const cur = String(now.getHours()).padStart(2,'0') + ':' + (now.getMinutes() >= 30 ? '30' : '00');
+      slotSel.value = slots.includes(cur) ? cur : slots[0];
+    }
+
+    const activeSlot = slotSel.value;
+    const sched = state.schedules[state.selectedDay];
+
+    document.getElementById('liveSummaryBanner').innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--bg); padding:10px 14px; border-radius:10px; border:1px solid var(--border);">
+        <span><strong>Horário do Dia:</strong> ${hours.label}</span>
+        <span><strong>Escalados Hoje:</strong> ${sched.assigned.length} colaboradores</span>
+        <span><strong>Bloco Visualizado:</strong> <span class="badge badge-ok">${activeSlot}</span></span>
+      </div>
+    `;
+
+    const rides = ROOT_STATIONS.filter(s => s.category === 'brinquedo');
+    const ops = ROOT_STATIONS.filter(s => s.category === 'operacional');
+
+    function renderStationCards(list) {
+      return list.map(st => {
+        const isActive = sched.activeStations[st.id];
+        if (!isActive) {
+          return `<div class="live-station-card unmanned">
+            <div style="display:flex; justify-content:space-between;"><strong>${st.name}</strong><span class="badge badge-warn">Vazio Hoje</span></div>
+            <span style="font-size:0.8rem; color:var(--muted);">Posto desativado na escala de hoje</span>
+          </div>`;
+        }
+        const occupant = sched.assigned.find(a => sched.matrix[a.opId] && sched.matrix[a.opId][activeSlot] === st.name);
+        const opObj = occupant ? state.operators.find(o => o.id === occupant.opId) : null;
+        return `<div class="live-station-card">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${st.name}</strong>
+            <span class="badge ${opObj ? 'badge-ok' : 'badge-danger'}">${opObj ? 'Coberto' : 'Sem Operador'}</span>
+          </div>
+          <div style="font-size:0.95rem; font-weight:700; color:${opObj ? '#fff' : '#fca5a5'};">
+            ${opObj ? '👤 ' + opObj.name : '⚠️ Posto descoberto neste bloco'}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('liveRidesGrid').innerHTML = renderStationCards(rides);
+    document.getElementById('liveOpsGrid').innerHTML = renderStationCards(ops);
+
+    const onBreak = [];
+    sched.assigned.forEach(a => {
+      const val = sched.matrix[a.opId] && sched.matrix[a.opId][activeSlot];
+      if (val === 'ALMOÇO (1h)' || val === 'DESCANSO (30m)') {
+        const op = state.operators.find(o => o.id === a.opId);
+        if (op) onBreak.push({ name: op.name, type: val });
+      }
+    });
+
+    document.getElementById('liveBreakGrid').innerHTML = onBreak.length
+      ? onBreak.map(b => `<div class="live-station-card"><strong>👤 ${esc(b.name)}</strong><span class="badge badge-warn">${b.type}</span></div>`).join('')
+      : `<div style="color:var(--muted); font-size:0.85rem;">Ninguém em almoço ou descanso neste bloco de 30 min.</div>`;
+  }
+
+  function renderScheduleTab() {
+    document.getElementById('weekModeSelect').value = state.weekMode;
+    const daysToShow = state.weekMode === 'seg-sex'
+      ? WEEK_DAYS.filter(d => !d.isWeekend)
+      : WEEK_DAYS;
+
+    if (!daysToShow.some(d => d.key === state.selectedDay)) {
+      state.selectedDay = daysToShow[0].key;
+    }
+
+    document.getElementById('scheduleDayPills').innerHTML = daysToShow.map(d => {
+      const cnt = state.schedules[d.key].assigned.length;
+      return `<button class="day-pill ${d.key === state.selectedDay ? 'active' : ''}" data-action="select-day" data-day="${d.key}">
+        <span>${d.short}</span>
+        <small>${cnt} escalados</small>
+      </button>`;
+    }).join('');
+
+    const sched = state.schedules[state.selectedDay];
+    const hours = getDayHours(state.selectedDay);
+    const dayObj = WEEK_DAYS.find(d => d.key === state.selectedDay);
+
+    document.getElementById('dayConfigHeader').innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <strong style="font-size:1.05rem;">📅 ${dayObj.label} — ${hours.label}</strong>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">
+            ${hours.isExtendedBreak
+              ? 'Regra Fim de Semana/Feriado: 1h00 Almoço para todos + 30m Descanso após última volta do almoço.'
+              : 'Regra Segunda a Sexta: 1h00 de Almoço escalonado a partir da 1ª hora manual.'}
+          </div>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; background:var(--surface); padding:8px 12px; border-radius:8px; border:1px solid var(--border); color:var(--text);">
+          <input type="checkbox" id="holidayToggle" ${sched.isHoliday ? 'checked' : ''}>
+          🎉 Marcar como Feriado (11h–22h • 1h30 intervalo)
+        </label>
+      </div>
+    `;
+
+    // Passo 1: Brinquedos vs Operacional
+    function renderStationToggle(list) {
+      return list.map(st => {
+        const active = !!sched.activeStations[st.id];
+        return `<div class="station-chip ${active ? 'active-station' : 'empty-station'}" data-action="toggle-station" data-station="${st.id}">
+          <div>
+            <strong>${st.name}</strong>
+            <div style="font-size:0.75rem; color:${active ? '#6ee7b7' : '#94a3b8'};">
+              ${active ? '✅ Ativo na escala' : '⚪ Vazio (Sem ninguém hoje)'}
+            </div>
+          </div>
+          <input type="checkbox" ${active ? 'checked' : ''} style="pointer-events:none; width:18px; height:18px;">
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('dayRidesToggleGrid').innerHTML = renderStationToggle(ROOT_STATIONS.filter(s => s.category === 'brinquedo'));
+    document.getElementById('dayOpsToggleGrid').innerHTML = renderStationToggle(ROOT_STATIONS.filter(s => s.category === 'operacional'));
+
+    // Passo 2: Almoço e Equipe
+    document.getElementById('firstLunchInput').value = sched.firstLunch || '12:00';
+    document.getElementById('breakRuleNotice').textContent = hours.isExtendedBreak
+      ? '💡 Após definir a 1ª hora do almoço, o sistema roda 1h00 para todos e em seguida inicia automaticamente os 30 min de descanso de cada um.'
+      : '💡 A partir da 1ª hora manual, o sistema distribui 1h00 de almoço para o restante da equipe. Marque "Almoçar por último" se quiser jogar alguém para o final.';
+
+    document.getElementById('assignedOperatorsList').innerHTML = sched.assigned.length
+      ? sched.assigned.map((a, idx) => {
+          const op = state.operators.find(o => o.id === a.opId);
+          if (!op) return '';
+          return `<div class="op-select-row selected">
+            <div>
+              <strong>${idx + 1}. ${esc(op.name)}</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">Turno: ${op.shift.toUpperCase()} • Nível: ${op.level}</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <label style="margin:0; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#fde68a;">
+                <input type="checkbox" data-action="toggle-lunch-last" data-op="${op.id}" ${a.lunchLast ? 'checked' : ''}> Último
+              </label>
+              <input type="time" value="${a.manualLunch || ''}" title="Fixar hora manual (opcional)" data-action="manual-lunch" data-op="${op.id}" style="width:105px; padding:4px 6px; font-size:0.78rem;">
+              <button class="btn btn-danger btn-sm" data-action="unassign-op" data-op="${op.id}">✕</button>
+            </div>
+          </div>`;
+        }).join('')
+      : `<div style="color:var(--muted); font-size:0.85rem; padding:10px;">Nenhum colaborador escalado hoje. Selecione ao lado ou clique em <strong>Gerar Só Este Dia</strong>.</div>`;
+
+    const query = (document.getElementById('filterAvailableInput').value || '').toLowerCase();
+    const unassigned = state.operators.filter(op => !sched.assigned.some(a => a.opId === op.id) && op.name.toLowerCase().includes(query));
+
+    document.getElementById('availableOperatorsList').innerHTML = unassigned.map(op => {
+      const usedDays = getOperatorWeeklyDays(op.id);
+      const locked = usedDays.length >= 2;
+      const worksThisDay = op.days.includes(state.selectedDay);
+      return `<div class="op-select-row ${locked ? 'locked' : ''}">
+        <div>
+          <strong>${esc(op.name)}</strong> ${!worksThisDay ? '<span class="badge badge-warn">Fora da disp.</span>' : ''}
+          <div style="font-size:0.75rem; color:var(--muted);">
+            Disp: ${op.days.join(', ').toUpperCase()} (${op.shift}) • Semana: <strong>${usedDays.length}/2 dias</strong> ${usedDays.length ? '(' + usedDays.join(', ') + ')' : ''}
+          </div>
+        </div>
+        <button class="btn ${locked ? 'btn-danger' : 'btn-primary'} btn-sm" data-action="assign-op" data-op="${op.id}" ${locked ? 'disabled' : ''}>
+          ${locked ? '🔒 2/2 Dias' : '+ Escalar'}
+        </button>
+      </div>`;
+    }).join('');
+
+    // Passo 3: Matriz Horária
+    const slots = buildTimeSlots(hours.open, hours.close);
+    if (!sched.assigned.length) {
+      document.getElementById('rotationMatrixWrap').innerHTML = `<div style="padding:16px; color:var(--muted);">Escale colaboradores acima para visualizar e editar a grade de rodízio.</div>`;
+      return;
+    }
+
+    let html = `<table><thead><tr><th class="op-name-col">Colaborador</th>`;
+    slots.forEach(sl => { html += `<th>${sl}</th>`; });
+    html += `</tr></thead><tbody>`;
+
+    sched.assigned.forEach(a => {
+      const op = state.operators.find(o => o.id === a.opId);
+      if (!op) return;
+      html += `<tr><td class="op-name-col">${esc(op.name)}</td>`;
+      slots.forEach(sl => {
+        const val = (sched.matrix[op.id] && sched.matrix[op.id][sl]) || '-';
+        let cls = 'slot-ride';
+        if (val.includes('ALMOÇO')) cls = 'slot-almoco';
+        else if (val.includes('DESCANSO')) cls = 'slot-descanso';
+        else if (['Crédito', 'Caixa', 'Apoio festa'].includes(val)) cls = 'slot-op';
+        else if (val.includes('Apoio')) cls = 'slot-off';
+        html += `<td class="cell-slot ${cls}" data-action="edit-cell" data-op="${op.id}" data-slot="${sl}">${val}</td>`;
+      });
+      html += `</tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById('rotationMatrixWrap').innerHTML = html;
+  }
+
+  function renderStationsTab() {
+    const rides = ROOT_STATIONS.filter(s => s.category === 'brinquedo');
+    const ops = ROOT_STATIONS.filter(s => s.category === 'operacional');
+
+    document.getElementById('rootRidesList').innerHTML = rides.map(r => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-bottom:1px solid var(--border);">
+        <strong>🎡 ${r.name}</strong>
+        <span class="badge badge-ride">Brinquedo • Fixo na Raiz</span>
+      </div>
+    `).join('');
+
+    document.getElementById('rootOpsList').innerHTML = ops.map(o => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-bottom:1px solid var(--border);">
+        <strong>🎯 ${o.name}</strong>
+        <span class="badge badge-op">Operacional • Fixo na Raiz</span>
+      </div>
+    `).join('');
+  }
+
+  function renderStaffTab() {
+    const q = (document.getElementById('staffSearchInput').value || '').toLowerCase();
+    const list = state.operators.filter(op =>
+      op.name.toLowerCase().includes(q) ||
+      op.shift.toLowerCase().includes(q) ||
+      op.skills.some(s => s.toLowerCase().includes(q))
+    );
+
+    document.getElementById('staffCardsGrid').innerHTML = list.length
+      ? list.map(op => {
+          const used = getOperatorWeeklyDays(op.id);
+          const skillNames = op.skills.map(id => {
+            const found = ROOT_STATIONS.find(s => s.id === id);
+            return found ? found.name : id;
+          });
+          return `<div class="card" style="background:var(--bg); margin:0;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+              <div>
+                <strong style="font-size:1rem;">${esc(op.name)}</strong>
+                <div style="font-size:0.78rem; color:var(--muted);">Nível: ${op.level} • Turno: ${op.shift.toUpperCase()}</div>
+              </div>
+              <span class="badge ${used.length >= 2 ? 'badge-danger' : 'badge-ok'}">${used.length}/2 dias</span>
+            </div>
+            <div style="font-size:0.78rem; margin-bottom:6px;">
+              <strong>Dias Disp.:</strong> ${op.days.map(d => d.toUpperCase()).join(', ') || 'Nenhum'}
+            </div>
+            <div style="font-size:0.76rem; color:var(--muted); margin-bottom:10px;">
+              <strong>Aptidões (${skillNames.length}):</strong> ${skillNames.join(', ')}
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" data-action="edit-op" data-op="${op.id}">✏️ Editar</button>
+              <button class="btn btn-danger btn-sm" data-action="delete-op" data-op="${op.id}">Excluir</button>
+            </div>
+          </div>`;
+        }).join('')
+      : `<div style="color:var(--muted);">Nenhum colaborador encontrado. Clique em <strong>+ Novo Colaborador</strong> para cadastrar.</div>`;
+  }
+
+  function renderAll() {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === 'tab-' + state.activeTab);
+    });
+
+    if (state.activeTab === 'live') renderLiveTab();
+    if (state.activeTab === 'schedule') renderScheduleTab();
+    if (state.activeTab === 'stations') renderStationsTab();
+    if (state.activeTab === 'staff') renderStaffTab();
+    if (state.activeTab === 'admin' && window.__renderAdmin) window.__renderAdmin();
+  }
+
+  /* 11. MODAIS DE EDIÇÃO */
+  function openOperatorModal(opId) {
+    const op = opId ? state.operators.find(o => o.id === opId) : null;
+    document.getElementById('opModalTitle').textContent = op ? 'Editar Colaborador' : 'Novo Colaborador';
+    document.getElementById('opEditId').value = op ? op.id : '';
+    document.getElementById('opNameInput').value = op ? op.name : '';
+    document.getElementById('opLevelInput').value = op ? op.level : 'veterano';
+    document.getElementById('opShiftInput').value = op ? op.shift : 'integral';
+
+    const selectedDays = op ? op.days : ['sab', 'dom'];
+    document.getElementById('opDaysCheckboxes').innerHTML = WEEK_DAYS.map(d => `
+      <label style="display:inline-flex; align-items:center; gap:4px; background:var(--bg); padding:6px 10px; border-radius:8px; border:1px solid var(--border); cursor:pointer; color:var(--text);">
+        <input type="checkbox" class="op-day-chk" value="${d.key}" ${selectedDays.includes(d.key) ? 'checked' : ''}> ${d.short}
+      </label>
+    `).join('');
+
+    const selectedSkills = op ? op.skills : ROOT_STATIONS.map(s => s.id);
+    document.getElementById('opSkillsCheckboxes').innerHTML = ROOT_STATIONS.map(st => `
+      <label style="display:flex; align-items:center; gap:6px; background:var(--bg); padding:6px 8px; border-radius:6px; border:1px solid var(--border); cursor:pointer; color:var(--text);">
+        <input type="checkbox" class="op-skill-chk" value="${st.id}" ${selectedSkills.includes(st.id) ? 'checked' : ''}> ${st.name}
+      </label>
+    `).join('');
+
+    document.getElementById('opModal').classList.add('open');
+  }
+
+  function saveOperatorFromModal() {
+    const id = document.getElementById('opEditId').value;
+    const name = document.getElementById('opNameInput').value.trim();
+    if (!name) { showToast('Informe o nome do colaborador.'); return; }
+
+    const level = document.getElementById('opLevelInput').value;
+    const shift = document.getElementById('opShiftInput').value;
+    const days = Array.from(document.querySelectorAll('.op-day-chk:checked')).map(c => c.value);
+    const skills = Array.from(document.querySelectorAll('.op-skill-chk:checked')).map(c => c.value);
+
+    if (id) {
+      const idx = state.operators.findIndex(o => o.id === id);
+      if (idx >= 0) state.operators[idx] = { id, name, level, shift, days, skills };
+      showToast('Colaborador atualizado!');
+    } else {
+      if (state.operators.length >= 100) { showToast('Limite de 100 colaboradores atingido.'); return; }
+      state.operators.push({ id: 'op_' + Date.now(), name, level, shift, days, skills });
+      showToast('Colaborador cadastrado!');
+    }
+    saveState();
+    document.getElementById('opModal').classList.remove('open');
+    renderAll();
+  }
+
+  let editingCellContext = null;
+  function openCellModal(opId, slot) {
+    const op = state.operators.find(o => o.id === opId);
+    if (!op) return;
+    editingCellContext = { opId, slot };
+    document.getElementById('cellModalTitle').textContent = `Alterar Horário ${slot}`;
+    document.getElementById('cellModalSub').textContent = `Escolha o posto ou intervalo para ${op.name} às ${slot}:`;
+
+    const options = [
+      ...ROOT_STATIONS.map(s => s.name),
+      'Apoio / Revezamento',
+      'ALMOÇO (1h)',
+      'DESCANSO (30m)'
+    ];
+    document.getElementById('cellOptionsList').innerHTML = options.map(opt => `
+      <button class="btn" data-action="apply-cell-val" data-val="${opt}">${opt}</button>
+    `).join('');
+    document.getElementById('cellModal').classList.add('open');
+  }
+
+  function openContingencyModal() {
+    const sched = state.schedules[state.selectedDay];
+    const listEl = document.getElementById('contingencyList');
+    if (!sched.assigned.length) {
+      listEl.innerHTML = `<p style="color:var(--muted);">Nenhum colaborador escalado neste dia.</p>`;
+    } else {
+      listEl.innerHTML = sched.assigned.map(a => {
+        const op = state.operators.find(o => o.id === a.opId);
+        if (!op) return '';
+        return `<div class="op-select-row">
+          <strong>👤 ${esc(op.name)}</strong>
+          <button class="btn btn-danger btn-sm" data-action="trigger-absence" data-op="${op.id}">Marcar Falta &amp; Redistribuir</button>
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('contingencyModal').classList.add('open');
+  }
+
+  /* 12. DELEGAÇÃO GLOBAL DE EVENTOS (100% CLICÁVEL) */
+  document.addEventListener('click', function(e) {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.dataset.action;
+
+    if (action === 'nav') {
+      state.activeTab = target.dataset.tab;
+      renderAll();
+    } else if (action === 'select-day') {
+      state.selectedDay = target.dataset.day;
+      renderAll();
+    } else if (action === 'toggle-station') {
+      const stId = target.dataset.station;
+      const sched = state.schedules[state.selectedDay];
+      sched.activeStations[stId] = !sched.activeStations[stId];
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+    } else if (action === 'enable-all-stations') {
+      const sched = state.schedules[state.selectedDay];
+      ROOT_STATIONS.forEach(s => { sched.activeStations[s.id] = true; });
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+      showToast('Todos os 12 postos foram ativados.');
+    } else if (action === 'assign-op') {
+      const opId = target.dataset.op;
+      if (getOperatorWeeklyDays(opId).length >= 2) {
+        showToast('Bloqueado: colaborador já atingiu 2 dias na semana!');
+        return;
+      }
+      const sched = state.schedules[state.selectedDay];
+      if (!sched.assigned.some(a => a.opId === opId)) {
+        sched.assigned.push({ opId, lunchLast: false, manualLunch: '' });
+        recalculateDayRotations(state.selectedDay);
+        renderScheduleTab();
+      }
+    } else if (action === 'unassign-op') {
+      const opId = target.dataset.op;
+      const sched = state.schedules[state.selectedDay];
+      sched.assigned = sched.assigned.filter(a => a.opId !== opId);
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+    } else if (action === 'toggle-lunch-last') {
+      const opId = target.dataset.op;
+      const sched = state.schedules[state.selectedDay];
+      const item = sched.assigned.find(a => a.opId === opId);
+      if (item) {
+        item.lunchLast = target.checked;
+        recalculateDayRotations(state.selectedDay);
+        renderScheduleTab();
+      }
+    } else if (action === 'recalc-rotations') {
+      const sched = state.schedules[state.selectedDay];
+      sched.firstLunch = document.getElementById('firstLunchInput').value || sched.firstLunch;
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+      showToast('Almoço e rodízios recalculados!');
+    } else if (action === 'auto-generate-day') {
+      autoGenerateDay(state.selectedDay, false);
+      renderScheduleTab();
+    } else if (action === 'auto-generate-week') {
+      autoGenerateWeek();
+    } else if (action === 'edit-cell') {
+      openCellModal(target.dataset.op, target.dataset.slot);
+    } else if (action === 'apply-cell-val') {
+      if (editingCellContext) {
+        const sched = state.schedules[state.selectedDay];
+        if (!sched.matrix[editingCellContext.opId]) sched.matrix[editingCellContext.opId] = {};
+        sched.matrix[editingCellContext.opId][editingCellContext.slot] = target.dataset.val;
+        saveState();
+        document.getElementById('cellModal').classList.remove('open');
+        renderScheduleTab();
+        showToast('Horário atualizado manualmente!');
+      }
+    } else if (action === 'open-op-modal') {
+      openOperatorModal(null);
+    } else if (action === 'edit-op') {
+      openOperatorModal(target.dataset.op);
+    } else if (action === 'delete-op') {
+      const opId = target.dataset.op;
+      state.operators = state.operators.filter(o => o.id !== opId);
+      WEEK_DAYS.forEach(d => {
+        state.schedules[d.key].assigned = state.schedules[d.key].assigned.filter(a => a.opId !== opId);
+        recalculateDayRotations(d.key);
+      });
+      saveState();
+      renderAll();
+      showToast('Colaborador removido.');
+    } else if (action === 'save-op') {
+      saveOperatorFromModal();
+    } else if (action === 'clear-staff') {
+      state.operators = [];
+      WEEK_DAYS.forEach(d => {
+        state.schedules[d.key].assigned = [];
+        state.schedules[d.key].matrix = {};
+      });
+      saveState();
+      renderAll();
+      showToast('Equipe limpa! Os 12 postos oficiais permanecem fixos na raiz.');
+    } else if (action === 'reset-demo-staff') {
+      state.operators = createDemoStaff();
+      saveState();
+      renderAll();
+      showToast('Equipe de exemplo restaurada.');
+    } else if (action === 'open-contingency') {
+      openContingencyModal();
+    } else if (action === 'trigger-absence') {
+      const opId = target.dataset.op;
+      const sched = state.schedules[state.selectedDay];
+      sched.assigned = sched.assigned.filter(a => a.opId !== opId);
+      recalculateDayRotations(state.selectedDay);
+      document.getElementById('contingencyModal').classList.remove('open');
+      renderAll();
+      showToast('Falta registrada! Rodízios redistribuídos com a equipe presente.');
+    } else if (action === 'share-day') {
+      openShareModal('day');
+    } else if (action === 'share-week') {
+      openShareModal('week');
+    } else if (action === 'copy-share-text') {
+      const txt = document.getElementById('shareTextarea').value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Copiado! Pronto para colar no WhatsApp.'));
+      } else {
+        document.getElementById('shareTextarea').select();
+        document.execCommand('copy');
+        showToast('Copiado! Pronto para colar no WhatsApp.');
+      }
+    } else if (action === 'close-modal') {
+      document.getElementById(target.dataset.modal).classList.remove('open');
+    }
+  });
+
+  document.addEventListener('change', function(e) {
+    if (e.target.id === 'weekModeSelect') {
+      state.weekMode = e.target.value;
+      saveState();
+      renderScheduleTab();
+    } else if (e.target.id === 'holidayToggle') {
+      state.schedules[state.selectedDay].isHoliday = e.target.checked;
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+    } else if (e.target.id === 'firstLunchInput') {
+      state.schedules[state.selectedDay].firstLunch = e.target.value;
+      recalculateDayRotations(state.selectedDay);
+      renderScheduleTab();
+    } else if (e.target.dataset.action === 'manual-lunch') {
+      const opId = e.target.dataset.op;
+      const item = state.schedules[state.selectedDay].assigned.find(a => a.opId === opId);
+      if (item) {
+        item.manualLunch = e.target.value;
+        recalculateDayRotations(state.selectedDay);
+        renderScheduleTab();
+      }
+    } else if (e.target.id === 'liveDaySelect') {
+      state.selectedDay = e.target.value;
+      renderLiveTab();
+    } else if (e.target.id === 'liveSlotSelect') {
+      renderLiveTab();
+    }
+  });
+
+  document.addEventListener('input', function(e) {
+    if (e.target.id === 'filterAvailableInput') renderScheduleTab();
+    if (e.target.id === 'staffSearchInput') renderStaffTab();
+  });
+
+  /* 13. FIREBASE: AUTENTICAÇÃO + FIRESTORE + APROVAÇÃO MANUAL */
+  const FIREBASE_CONFIG = {
+  "apiKey": "AIzaSyC1_fkRDalNnRqHlHGmvfhPGMaFzApVzaM",
+  "authDomain": "parkops-2414e.firebaseapp.com",
+  "projectId": "parkops-2414e",
+  "storageBucket": "parkops-2414e.firebasestorage.app",
+  "messagingSenderId": "540947182448",
+  "appId": "1:540947182448:web:37aade12ab4f5a643d15b5",
+  "measurementId": "G-BZKL8V4SJD"
+};
+  const CLIENT_ID = Math.random().toString(36).slice(2);
+  const STATE_KEY = 'parkops_v4_state';
+  const AUTH_ERRORS = {
+    'auth/invalid-credential': 'E-mail ou senha incorretos.',
+    'auth/wrong-password': 'E-mail ou senha incorretos.',
+    'auth/user-not-found': 'E-mail ou senha incorretos.',
+    'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+    'auth/weak-password': 'A senha precisa ter ao menos 6 caracteres.',
+    'auth/invalid-email': 'E-mail inválido.',
+    'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco.',
+    'auth/network-request-failed': 'Sem conexão com a internet.'
+  };
+  let fb = null, profile = null, appStarted = false, cloudReady = false, registering = false;
+  let gateMode = 'login', saveTimer = null, adminUsers = [];
+  const unsubs = { profile: null, cloud: null, users: null };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function authMsg(e) { return AUTH_ERRORS[e.code] || ('Erro: ' + (e.code || e.message)); }
+  function srvTs() { return firebase.firestore.FieldValue.serverTimestamp(); }
+  function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function setMsg(m) { const el = document.getElementById('authMsg'); if (el) el.textContent = m || ''; }
+
+  /* ---- Tela de acesso ---- */
+  function showGate(kind) {
+    const g = document.getElementById('authGate');
+    g.classList.add('open');
+    let h = '<div class="gate-box"><div class="brand" style="margin-bottom:14px;"><div class="brand-icon">PO</div><div><h1>ParkOps</h1><p style="margin:0;">Acesso restrito à equipe autorizada</p></div></div>';
+    if (kind === 'config') {
+      h += '<p>⚙️ Firebase não configurado. Preencha o objeto <strong>FIREBASE_CONFIG</strong> no código e publique o arquivo.</p>';
+    } else if (kind === 'pending') {
+      h += '<h3 style="margin-bottom:8px;">⏳ Cadastro em análise</h3><p>Olá, <strong>' + esc(profile.name) + '</strong>. Seu acesso aguarda aprovação de um administrador. Esta tela libera sozinha assim que for aprovado.</p><button class="btn" data-action="auth-logout">Sair</button>';
+    } else if (kind === 'blocked') {
+      h += '<h3 style="margin-bottom:8px;">🚫 Acesso não autorizado</h3><p>Seu acesso foi recusado ou revogado. Fale com o administrador do sistema.</p><button class="btn" data-action="auth-logout">Sair</button>';
+    } else {
+      const reg = gateMode === 'register';
+      h += '<h3 style="margin-bottom:10px;">' + (reg ? 'Solicitar acesso' : 'Entrar') + '</h3>';
+      if (reg) h += '<label>Nome completo</label><input type="text" id="authName" placeholder="Seu nome">';
+      h += '<label>E-mail</label><input type="text" id="authEmail" placeholder="voce@email.com">';
+      h += '<label>Senha</label><input type="password" id="authPass" placeholder="Mínimo 6 caracteres" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;width:100%;">';
+      h += '<div id="authMsg"></div>';
+      h += '<button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px;" data-action="auth-submit">' + (reg ? 'Enviar solicitação' : 'Entrar') + '</button>';
+      h += '<div style="display:flex;justify-content:space-between;font-size:0.8rem;">';
+      h += '<a href="#" style="color:#93c5fd;" data-action="auth-toggle">' + (reg ? 'Já tenho conta' : 'Solicitar acesso') + '</a>';
+      if (!reg) h += '<a href="#" style="color:#93c5fd;" data-action="auth-reset">Esqueci a senha</a>';
+      h += '</div>';
+    }
+    g.innerHTML = h + '</div>';
+  }
+
+  async function doAuth() {
+    const email = val('authEmail'), pass = document.getElementById('authPass').value, name = val('authName');
+    setMsg('');
+    if (!email || !pass) { setMsg('Informe e-mail e senha.'); return; }
+    try {
+      if (gateMode === 'register') {
+        if (!name) { setMsg('Informe seu nome.'); return; }
+        registering = true;
+        const cred = await fb.auth.createUserWithEmailAndPassword(email, pass);
+        await fb.db.collection('users').doc(cred.user.uid).set({
+          name: name, email: email, status: 'pending', role: 'user', createdAt: srvTs()
+        });
+        registering = false;
+      } else {
+        await fb.auth.signInWithEmailAndPassword(email, pass);
+      }
+    } catch (e) { registering = false; setMsg(authMsg(e)); }
+  }
+
+  function logout() {
+    try { window.localStorage.removeItem(STATE_KEY); } catch (e) {}
+    Object.keys(unsubs).forEach(k => { if (unsubs[k]) unsubs[k](); unsubs[k] = null; });
+    fb.auth.signOut().then(() => location.reload());
+  }
+
+  /* ---- Perfil e roteamento por status ---- */
+  function renderUserChip() {
+    const el = document.getElementById('userChip');
+    if (!profile) { el.innerHTML = ''; return; }
+    el.innerHTML = '<span>👤 ' + esc(profile.name) + '</span> <span class="badge ' + (profile.role === 'admin' ? 'badge-op' : 'badge-ride') + '">' +
+      (profile.role === 'admin' ? 'Admin' : 'Colaborador') + '</span> <button class="btn btn-sm" data-action="auth-logout">Sair</button>';
+  }
+
+  function route() {
+    renderUserChip();
+    if (profile.status === 'approved') {
+      document.getElementById('authGate').classList.remove('open');
+      startApp();
+      const isAdmin = profile.role === 'admin';
+      document.getElementById('navAdmin').style.display = isAdmin ? '' : 'none';
+      if (isAdmin) startAdminListener();
+    } else {
+      stopCloud();
+      showGate(profile.status === 'rejected' ? 'blocked' : 'pending');
+    }
+  }
+
+  /* ---- Sincronização Firestore (documento parkops/state) ---- */
+  function cloudRef() { return fb.db.collection('parkops').doc('state'); }
+
+  function stopCloud() {
+    if (unsubs.cloud) { unsubs.cloud(); unsubs.cloud = null; }
+    cloudReady = false;
+  }
+
+  function startCloud() {
+    if (unsubs.cloud) return;
+    unsubs.cloud = cloudRef().onSnapshot(snap => {
+      if (snap.metadata.hasPendingWrites) return;
+      cloudReady = true;
+      if (!snap.exists) { window.__cloudSave(); return; }   // 1ª execução: sobe a equipe/escala local
+      const d = snap.data();
+      if (d.clientId !== CLIENT_ID) applyRemote(d.payload);
+    }, e => showToast('Falha na sincronização: ' + e.code));
+  }
+
+  window.__cloudSave = function() {
+    if (!fb || !cloudReady || !profile || profile.status !== 'approved') return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      cloudRef().set({
+        payload: JSON.stringify({ operators: state.operators, schedules: state.schedules, weekMode: state.weekMode }),
+        clientId: CLIENT_ID, updatedBy: profile.email, updatedAt: srvTs()
+      }).catch(e => showToast('Erro ao salvar na nuvem: ' + e.code));
+    }, 700);
+  };
+
+  function applyRemote(payload) {
+    try {
+      const p = JSON.parse(payload);
+      state.operators = Array.isArray(p.operators) ? p.operators : [];
+      state.schedules = p.schedules || {};
+      state.weekMode = p.weekMode || 'seg-dom';
+      WEEK_DAYS.forEach(d => { if (!state.schedules[d.key]) state.schedules[d.key] = createDefaultDaySchedule(d); });
+      try { window.localStorage.setItem(STATE_KEY, payload); } catch (e) {}
+      renderAll();
+    } catch (e) { console.error('Estado remoto inválido', e); }
+  }
+
+  function startApp() {
+    if (!appStarted) {
+      loadState();
+      WEEK_DAYS.forEach(d => { if (state.schedules[d.key].assigned.length) recalculateDayRotations(d.key); });
+      appStarted = true;
+      renderAll();
+    }
+    startCloud();
+  }
+
+  /* ---- Painel do administrador ---- */
+  function startAdminListener() {
+    if (unsubs.users) return;
+    unsubs.users = fb.db.collection('users').onSnapshot(snap => {
+      adminUsers = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+      const n = adminUsers.filter(u => u.status === 'pending').length;
+      document.getElementById('navAdmin').textContent = '🔐 Aprovações' + (n ? ' (' + n + ')' : '');
+      if (state.activeTab === 'admin') renderAdminTab();
+    }, e => showToast('Erro ao listar usuários: ' + e.code));
+  }
+
+  function renderAdminTab() {
+    const box = document.getElementById('adminUsersBox');
+    if (!box) return;
+    const groups = [
+      { st: 'pending', title: '⏳ Aguardando aprovação', btns: [['approve-user', 'Aprovar', 'btn-success'], ['reject-user', 'Recusar', 'btn-danger']] },
+      { st: 'approved', title: '✅ Aprovados', btns: [['reject-user', 'Revogar acesso', 'btn-danger']] },
+      { st: 'rejected', title: '🚫 Recusados / Revogados', btns: [['approve-user', 'Aprovar', 'btn-success']] }
+    ];
+    box.innerHTML = groups.map(g => {
+      const list = adminUsers.filter(u => u.status === g.st);
+      const rows = list.length ? list.map(u => {
+        const self = u.uid === profile.uid;
+        return '<div class="op-select-row"><div><strong>' + esc(u.name) + '</strong> ' +
+          (u.role === 'admin' ? '<span class="badge badge-op">Admin</span>' : '') +
+          '<div style="font-size:0.75rem;color:var(--muted);">' + esc(u.email) + '</div></div><div style="display:flex;gap:6px;">' +
+          (self ? '<span style="font-size:0.75rem;color:var(--muted);">você</span>' :
+            g.btns.map(b => '<button class="btn ' + b[2] + ' btn-sm" data-action="' + b[0] + '" data-uid="' + esc(u.uid) + '">' + b[1] + '</button>').join('')) +
+          '</div></div>';
+      }).join('') : '<div style="color:var(--muted);font-size:0.85rem;margin-bottom:8px;">Nenhum.</div>';
+      return '<h4 style="margin:10px 0 8px;">' + g.title + ' (' + list.length + ')</h4>' + rows;
+    }).join('');
+  }
+  window.__renderAdmin = renderAdminTab;
+
+  function setUserStatus(uid, status) {
+    fb.db.collection('users').doc(uid).update({ status: status, reviewedBy: profile.email, reviewedAt: srvTs() })
+      .then(() => showToast(status === 'approved' ? 'Acesso aprovado.' : 'Acesso recusado/revogado.'))
+      .catch(e => showToast('Erro: ' + e.code));
+  }
+
+  /* ---- Eventos da camada de acesso ---- */
+  document.addEventListener('click', function(e) {
+    const t = e.target.closest('[data-action]');
+    if (!t) return;
+    const a = t.dataset.action;
+    if (a === 'auth-submit') doAuth();
+    else if (a === 'auth-toggle') { e.preventDefault(); gateMode = gateMode === 'login' ? 'register' : 'login'; showGate('login'); }
+    else if (a === 'auth-logout') logout();
+    else if (a === 'auth-reset') {
+      e.preventDefault();
+      const email = val('authEmail');
+      if (!email) { setMsg('Digite seu e-mail acima e clique novamente.'); return; }
+      fb.auth.sendPasswordResetEmail(email).then(() => setMsg('Enviamos um link de redefinição para o seu e-mail.')).catch(err => setMsg(authMsg(err)));
+    }
+    else if (a === 'approve-user') setUserStatus(t.dataset.uid, 'approved');
+    else if (a === 'reject-user') setUserStatus(t.dataset.uid, 'rejected');
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.closest && e.target.closest('#authGate') && document.getElementById('authPass')) doAuth();
+  });
+
+  /* ---- Inicialização ---- */
+  if (!window.firebase || FIREBASE_CONFIG.apiKey.indexOf('COLE') === 0) {
+    showGate('config');
+  } else {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fb = { auth: firebase.auth(), db: firebase.firestore() };
+    fb.auth.onAuthStateChanged(function(user) {
+      if (unsubs.profile) { unsubs.profile(); unsubs.profile = null; }
+      if (!user) { profile = null; renderUserChip(); showGate('login'); return; }
+      unsubs.profile = fb.db.collection('users').doc(user.uid).onSnapshot(function(snap) {
+        if (!snap.exists) {
+          if (registering) return;
+          fb.db.collection('users').doc(user.uid).set({
+            name: user.displayName || user.email, email: user.email, status: 'pending', role: 'user', createdAt: srvTs()
+          }).catch(e => showToast('Erro: ' + e.code));
+          return;
+        }
+        profile = Object.assign({ uid: user.uid }, snap.data());
+        route();
+      }, function(err) { showGate('login'); setMsg(authMsg(err)); });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
